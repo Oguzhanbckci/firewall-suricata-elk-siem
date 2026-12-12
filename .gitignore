@@ -1,0 +1,23 @@
+# Gizli bilgiler (şifreler, anahtarlar) asla repoya gönderilmez
+.env
+*.key
+*.pem
+*.crt
+secrets/
+
+# Sanal makine ve büyük dosyalar
+*.iso
+*.ova
+*.vdi
+*.vmdk
+*.vbox-prev
+
+# Büyük ham paket yakalamaları (yalnızca küçük örnek pcap'ler paylaşılır)
+evidence/pcap/raw/
+
+# İşletim sistemi / editör dosyaları
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+~$*
