@@ -1,0 +1,12 @@
+services:
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    container_name: dmz-dvwa
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    logging:
+      driver: syslog
+      options:
+        syslog-address: "udp://192.168.10.10:5516"
+        tag: "dvwa-apache"
