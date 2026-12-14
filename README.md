@@ -53,7 +53,8 @@ Ayrıntılı mimari, IP planı, trafik akışları ve güvenlik kontrol noktalar
 ## İlerleme Durumu
 
 - [x] Proje iskeleti ve mimari tasarım
-- [ ] Sanallaştırma ortamı ve sanal ağlar
+- [x] Log akış mimarisi ve ortak alan (ECS) şeması
+- [x] Sanallaştırma ortamı ve sanal ağlar (`fw01`, `siem01`, `web01`, `kali01`)
 - [ ] OPNsense + Suricata kurulumu
 - [ ] ELK kurulumu ve log ayrıştırma
 - [ ] Kibana panoları (en az 3)
