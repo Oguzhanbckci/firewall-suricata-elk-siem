@@ -1,0 +1,96 @@
+﻿=== HOSTNAME ===
+fw01.lab.local
+=== LISTENING ADMIN SERVICES (LAN ONLY) ===
+root    lighttpd     656  7 tcp4  127.0.0.1:443         *:*                  
+root    lighttpd     656 10 tcp4  192.168.10.1:443      *:*                  
+root    lighttpd     656 12 tcp4  127.0.0.1:80          *:*                  
+root    lighttpd     656 15 tcp4  192.168.10.1:80       *:*                  
+root    sshd       23073  7 tcp4  192.168.10.1:22       *:*                  
+root    sshd       23073 10 tcp4  127.0.0.1:22          *:*                  
+=== NAT RULES (pfctl -sn) ===
+no nat proto carp all
+nat on em0 inet from (em3:network) to any port = isakmp -> (em0:0) static-port
+nat on em0 inet from (em2:network) to any port = isakmp -> (em0:0) static-port
+nat on em0 inet from (em1:network) to any port = isakmp -> (em0:0) static-port
+nat on em0 inet from (lo0:network) to any port = isakmp -> (em0:0) static-port
+nat on em0 inet from 127.0.0.0/8 to any port = isakmp -> (em0:0) static-port
+nat on em0 inet from (em3:network) to any -> (em0:0) port 1024:65535
+nat on em0 inet from (em2:network) to any -> (em0:0) port 1024:65535
+nat on em0 inet from (em1:network) to any -> (em0:0) port 1024:65535
+nat on em0 inet from (lo0:network) to any -> (em0:0) port 1024:65535
+nat on em0 inet from 127.0.0.0/8 to any -> (em0:0) port 1024:65535
+no rdr proto carp all
+no rdr on em1 proto tcp from any to (em1) port = ssh
+no rdr on em1 proto tcp from any to (em1) port = http
+no rdr on em1 proto tcp from any to (em1) port = https
+rdr log on em3 inet proto tcp from any to (em3) port = http -> 172.16.20.10 port 80
+rdr log on em3 inet proto tcp from any to (em3) port = 2222 -> 172.16.20.10 port 22
+=== ZONE FIREWALL RULES (pfctl -sr on em2 & em3) ===
+block drop in log on ! em3 inet from 203.0.113.0/24 to any
+block drop in log on ! em2 inet from 172.16.20.0/24 to any
+pass in log quick on em3 inet proto tcp from (em3:network) to 172.16.20.10 port = http flags S/SA keep state label "48d2a120-70d4-402e-adbf-ce0fb0701a2c"
+pass in log quick on em3 inet proto tcp from (em3:network) to 172.16.20.10 port = ssh flags S/SA keep state label "372460b5-ea8a-4d77-a36e-38508aacf269"
+block drop in log quick on em3 inet from (em3:network) to (em1:network) label "05db809c-88f2-4942-85a7-ea78c55d0d75"
+block drop in log quick on em3 inet from (em3:network) to any label "4f2e319e-aef3-42e9-9e7c-b9225ab3afb3"
+pass in log quick on em2 inet proto udp from 172.16.20.10 to 192.168.10.10 port = 5516 keep state label "77bfcb27-8ef1-4349-8a84-8a44704f9b93"
+block drop in log quick on em2 inet from (em2:network) to (em1:network) label "11307ed0-1749-4108-a17a-e0f1783b3f8c"
+pass in quick on em2 inet proto tcp from (em2:network) to ! (em1:network) port = http flags S/SA keep state label "029481ca-c91e-4025-8f82-d4f24d7023de"
+pass in quick on em2 inet proto tcp from (em2:network) to ! (em1:network) port = https flags S/SA keep state label "620bd8d7-2d58-4e6c-ac41-339c86501a25"
+pass in quick on em2 inet proto udp from (em2:network) to ! (em1:network) port = domain keep state label "49d958a2-b2b8-404c-b408-ba1dc8b5a227"
+block drop in log quick on em2 inet from (em2:network) to any label "36c7b7b4-c67b-46bd-a619-d4407113a04b"
+=== SURICATA STATUS ===
+suricata is running as pid 86240.
+=== SURICATA RULE LOAD LOG ===
+<173>1 2026-12-15T11:14:42+00:00 fw01.lab.local suricata 86095 - [meta sequenceId="1"] [100093] <Notice> -- This is Suricata version 8.0.6 RELEASE running in SYSTEM mode
+<173>1 2026-12-15T11:14:43+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="2"] [100573] <Notice> -- Syslog: facility local5, level Info, ident suricata
+<172>1 2026-12-15T11:14:58+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="3"] [100573] <Warning> -- flowbit 'ET.VMware.SRP.Failed' is checked but not set. Checked in 2072917 and 1 other sigs
+<172>1 2026-12-15T11:14:58+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="4"] [100573] <Warning> -- flowbit 'is_proto_irc' is checked but not set. Checked in 2002029 and 4 other sigs
+<172>1 2026-12-15T11:14:58+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="5"] [100573] <Warning> -- flowbit 'et.DocVBAProject' is checked but not set. Checked in 2020170 and 0 other sigs
+<172>1 2026-12-15T11:14:58+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="6"] [100573] <Warning> -- flowbit 'ET.generictelegram' is checked but not set. Checked in 2045614 and 0 other sigs
+<172>1 2026-12-15T11:14:58+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="7"] [100573] <Warning> -- flowbit 'ET.WebDAVURL' is checked but not set. Checked in 2049320 and 2 other sigs
+<172>1 2026-12-15T11:14:58+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="8"] [100573] <Warning> -- flowbit 'ET.implantjs.syn' is checked but not set. Checked in 2060257 and 2 other sigs
+<172>1 2026-12-15T11:14:58+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="9"] [100573] <Warning> -- flowbit 'ET.ZIP.Symlink.Inbound' is checked but not set. Checked in 2059742 and 2 other sigs
+<173>1 2026-12-15T11:15:11+00:00 fw01.lab.local suricata 86240 - [meta sequenceId="10"] [100573] <Notice> -- Threads created -> W: 2 FM: 1 FR: 1   Engine started.
+=== SYSLOG-NG DESTINATIONS ===
+
+### log target 3745524b-a2ef-48f6-8c5d-ceec52572d00 : SIEM-Firewall-Filterlog ####
+filter f_3745524ba2ef48f68c5dceec52572d00_program {
+    program("filterlog")
+};
+
+destination d_3745524ba2ef48f68c5dceec52572d00 {
+    network(
+        "192.168.10.10"
+        transport("udp")
+        port(5514)
+        ip-protocol(4)
+        persist-name("3745524ba2ef48f68c5dceec52572d00")
+    );
+};
+
+log {
+    source(s_all);
+    filter(f_3745524ba2ef48f68c5dceec52572d00_program);
+    destination(d_3745524ba2ef48f68c5dceec52572d00);
+};
+
+### log target 2cef7a38-7a50-440e-a238-36d7d42b54e9 : SIEM-Suricata-EVE ####
+filter f_2cef7a387a50440ea23836d7d42b54e9_program {
+    program("suricata")
+};
+
+destination d_2cef7a387a50440ea23836d7d42b54e9 {
+    network(
+        "192.168.10.10"
+        transport("udp")
+        port(5515)
+        ip-protocol(4)
+        persist-name("2cef7a387a50440ea23836d7d42b54e9")
+    );
+};
+
+log {
+    source(s_all);
+    filter(f_2cef7a387a50440ea23836d7d42b54e9_program);
+    destination(d_2cef7a387a50440ea23836d7d42b54e9);
+};

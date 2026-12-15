@@ -55,7 +55,7 @@ Ayrıntılı mimari, IP planı, trafik akışları ve güvenlik kontrol noktalar
 - [x] Proje iskeleti ve mimari tasarım
 - [x] Log akış mimarisi ve ortak alan (ECS) şeması
 - [x] Sanallaştırma ortamı ve sanal ağlar (`fw01`, `siem01`, `web01`, `kali01`)
-- [ ] OPNsense + Suricata kurulumu
+- [x] OPNsense + Suricata kurulumu (`fw01.lab.local`, 10 bölge kuralı, 2 NAT kuralı, Suricata 8.0.6, Syslog 5514/5515)
 - [ ] ELK kurulumu ve log ayrıştırma
 - [ ] Kibana panoları (en az 3)
 - [ ] Eşik tabanlı uyarı kuralları (en az 2)

@@ -19,7 +19,7 @@ Sürümler kurulum sırasında doldurulacaktır (Etik kural 3: raporda sürüm n
 | Oracle VirtualBox (+ Extension Pack) | Sanallaştırma | 7.2.22 r175245 | https://www.virtualbox.org/wiki/Downloads |
 | Wireshark (+ Npcap) | Paket analizi, pcap inceleme | 5.0.0 | https://www.wireshark.org/download.html |
 | OPNsense | Firewall + Suricata IDS/IPS | 26.7 (amd64) | https://opnsense.org/download/ |
-| Suricata | IDS/IPS (OPNsense içinde) | OPNsense 26.7 yerleşik | OPNsense ile birlikte |
+| Suricata | IDS/IPS (OPNsense içinde) | 8.0.6 RELEASE (ET Open) | OPNsense ile birlikte |
 | Ubuntu Server | `siem01` ve `web01` işletim sistemi | 26.04.1 LTS (amd64) | https://ubuntu.com/download/server |
 | Docker Engine + Compose | ELK ve DVWA konteynerleri | (Ubuntu kurulumunda eklenecek) | https://docs.docker.com/engine/install/ubuntu/ |
 | Elasticsearch / Logstash / Kibana | Merkezi log analizi | 8.17.x (Docker) | https://www.docker.elastic.co |
