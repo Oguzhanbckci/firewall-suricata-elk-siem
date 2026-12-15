@@ -1,0 +1,66 @@
+﻿=== SIEM01 DOCKER & CLUSTER ===
+Docker version 29.1.3, build 29.1.3-0ubuntu4.1
+Docker Compose version 2.40.3+ds1-0ubuntu1
+NAME                 IMAGE                                                  COMMAND                  SERVICE         CREATED          STATUS                   PORTS
+siem-elasticsearch   docker.elastic.co/elasticsearch/elasticsearch:8.17.2   "/bin/tini -- /usr/l…"   elasticsearch   22 minutes ago   Up 6 minutes (healthy)   127.0.0.1:9200->9200/tcp, 9300/tcp
+siem-kibana          docker.elastic.co/kibana/kibana:8.17.2                 "/bin/tini -- /usr/l…"   kibana          4 minutes ago    Up 4 minutes (healthy)   0.0.0.0:5601->5601/tcp, [::]:5601->5601/tcp
+siem-logstash        docker.elastic.co/logstash/logstash:8.17.2             "/usr/local/bin/dock…"   logstash        4 minutes ago    Up 2 minutes             5044/tcp, 9600/tcp, 0.0.0.0:5514-5516->5514-5516/udp, [::]:5514-5516->5514-5516/udp
+{
+  "cluster_name": "lab-siem-cluster",
+  "status": "green",
+  "timed_out": false,
+  "number_of_nodes": 1,
+  "number_of_data_nodes": 1,
+  "active_primary_shards": 31,
+  "active_shards": 31,
+  "relocating_shards": 0,
+  "initializing_shards": 0,
+  "unassigned_shards": 0,
+  "unassigned_primary_shards": 0,
+  "delayed_unassigned_shards": 0,
+  "number_of_pending_tasks": 0,
+  "number_of_in_flight_fetch": 0,
+  "task_max_waiting_in_queue_millis": 0,
+  "active_shards_percent_as_number": 100.0
+}
+=== LOGSTASH UDP PORTS ===
+UNCONN 0      0            0.0.0.0:5514      0.0.0.0:*          
+UNCONN 0      0            0.0.0.0:5515      0.0.0.0:*          
+UNCONN 0      0            0.0.0.0:5516      0.0.0.0:*          
+UNCONN 0      0               [::]:5514         [::]:*          
+UNCONN 0      0               [::]:5515         [::]:*          
+UNCONN 0      0               [::]:5516         [::]:*          
+=== DATASET DISTRIBUTION (logs-security-*) ===
+{
+  "value": 224,
+  "relation": "eq"
+}
+[
+  {
+    "key": "opnsense.filterlog",
+    "doc_count": 213
+  },
+  {
+    "key": "apache.access",
+    "doc_count": 10
+  },
+  {
+    "key": "system.auth",
+    "doc_count": 1
+  }
+]
+
+
+=== WEB01 DMZ SERVICES ===
+Docker version 29.1.3, build 29.1.3-0ubuntu4.1
+CONTAINER ID   IMAGE                         COMMAND      CREATED          STATUS          PORTS                                 NAMES
+7fe947a1ac27   vulnerables/web-dvwa:latest   "/main.sh"   21 minutes ago   Up 21 minutes   0.0.0.0:80->80/tcp, [::]:80->80/tcp   dmz-dvwa
+HTTP/1.1 302 Found
+Date: Tue, 15 Dec 2026 12:56:23 GMT
+Server: Apache/2.4.25 (Debian)
+Set-Cookie: PHPSESSID=ak5aq409vlr22653bumfht3d40; path=/
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+EICAR byte count: 68
+active
+active
+active

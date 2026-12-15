@@ -21,8 +21,8 @@ Sürümler kurulum sırasında doldurulacaktır (Etik kural 3: raporda sürüm n
 | OPNsense | Firewall + Suricata IDS/IPS | 26.7 (amd64) | https://opnsense.org/download/ |
 | Suricata | IDS/IPS (OPNsense içinde) | 8.0.6 RELEASE (ET Open) | OPNsense ile birlikte |
 | Ubuntu Server | `siem01` ve `web01` işletim sistemi | 26.04.1 LTS (amd64) | https://ubuntu.com/download/server |
-| Docker Engine + Compose | ELK ve DVWA konteynerleri | (Ubuntu kurulumunda eklenecek) | https://docs.docker.com/engine/install/ubuntu/ |
-| Elasticsearch / Logstash / Kibana | Merkezi log analizi | 8.17.x (Docker) | https://www.docker.elastic.co |
+| Docker Engine + Compose | ELK ve DVWA konteynerleri | Docker 29.1.3 / Compose 2.40.3 | https://docs.docker.com/engine/install/ubuntu/ |
+| Elasticsearch / Logstash / Kibana | Merkezi log analizi | 8.17.2 (Docker) | https://www.docker.elastic.co |
 | DVWA | Kasıtlı açıklı web uygulaması (hedef) | vulnerables/web-dvwa | https://github.com/digininja/DVWA |
 | Kali Linux (VirtualBox imajı) | Saldırgan VM | 2026.3 (amd64) | https://www.kali.org/get-kali/#kali-virtual-machines |
 | nmap, hping3, hydra, iperf3, tcpdump, tcpreplay | Test ve ölçüm araçları | | Kali Linux ile birlikte |
