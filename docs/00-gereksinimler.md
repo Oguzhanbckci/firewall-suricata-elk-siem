@@ -25,5 +25,5 @@ Sürümler kurulum sırasında doldurulacaktır (Etik kural 3: raporda sürüm n
 | Elasticsearch / Logstash / Kibana | Merkezi log analizi | 8.17.2 (Docker) | https://www.docker.elastic.co |
 | DVWA | Kasıtlı açıklı web uygulaması (hedef) | vulnerables/web-dvwa | https://github.com/digininja/DVWA |
 | Kali Linux (VirtualBox imajı) | Saldırgan VM | 2026.3 (amd64) | https://www.kali.org/get-kali/#kali-virtual-machines |
-| nmap, hping3, hydra, iperf3, tcpdump, tcpreplay | Test ve ölçüm araçları | | Kali Linux ile birlikte |
-| 7-Zip | Sıkıştırılmış imajları açma | | Ana makinede kurulu |
+| nmap, hping3, hydra, iperf3, tcpdump, tcpreplay | Test ve ölçüm araçları | `nmap 7.99`, `hydra 9.7`, `hping3 3.0.0-alpha-2`, `tcpreplay 4.5.4`, `iperf 3.20` | Kali Linux ve Ubuntu depoları |
+| 7-Zip | Sıkıştırılmış imajları açma | 26.02 (x64) | Ana makinede kurulu |

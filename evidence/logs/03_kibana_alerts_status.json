@@ -1,0 +1,202 @@
+{
+  "page": 1,
+  "per_page": 20,
+  "total": 3,
+  "data": [
+    {
+      "id": "9b40954f-1b42-48a1-9c9d-4af4787c81f4",
+      "enabled": true,
+      "name": "Uyari Kurali 1 - Yuksek Yogunluklu Port Tarama Tespiti (>=20 Engellenen Paket / 1 dk)",
+      "tags": [
+        "lab-siem",
+        "port-scan",
+        "firewall"
+      ],
+      "rule_type_id": ".es-query",
+      "consumer": "alerts",
+      "schedule": {
+        "interval": "30s"
+      },
+      "actions": [],
+      "params": {
+        "index": [
+          "logs-security-*"
+        ],
+        "timeField": "@timestamp",
+        "esQuery": "{\"query\": {\"bool\": {\"filter\": [{\"term\": {\"event.dataset\": \"opnsense.filterlog\"}}, {\"term\": {\"event.action\": \"block\"}}]}}}",
+        "size": 100,
+        "threshold": [
+          20
+        ],
+        "thresholdComparator": ">=",
+        "timeWindowSize": 1,
+        "timeWindowUnit": "m",
+        "excludeHitsFromPreviousRun": true,
+        "aggType": "count",
+        "groupBy": "all",
+        "searchType": "esQuery"
+      },
+      "scheduled_task_id": "9b40954f-1b42-48a1-9c9d-4af4787c81f4",
+      "created_by": "elastic",
+      "updated_by": "elastic",
+      "created_at": "2026-12-15T12:56:26.568Z",
+      "updated_at": "2026-12-15T12:56:26.568Z",
+      "api_key_owner": "elastic",
+      "api_key_created_by_user": false,
+      "throttle": null,
+      "mute_all": false,
+      "notify_when": null,
+      "muted_alert_ids": [],
+      "execution_status": {
+        "status": "ok",
+        "last_execution_date": "2026-12-16T20:24:40.026Z",
+        "last_duration": 944
+      },
+      "last_run": {
+        "outcome": "succeeded",
+        "outcome_order": 0,
+        "warning": null,
+        "outcome_msg": null,
+        "alerts_count": {
+          "new": 0,
+          "ignored": 0,
+          "recovered": 0,
+          "active": 0
+        }
+      },
+      "next_run": "2026-12-16T20:25:09.911Z",
+      "revision": 0,
+      "running": false
+    },
+    {
+      "id": "5b05fef5-991f-4d43-94c1-0e40b2eac6e7",
+      "enabled": true,
+      "name": "Uyari Kurali 3 - SYN Flood / Yuksek Hacimli Saldiri Trafigi (>=200 Olay / 1 dk)",
+      "tags": [
+        "lab-siem",
+        "dos-flood",
+        "suricata"
+      ],
+      "rule_type_id": ".es-query",
+      "consumer": "alerts",
+      "schedule": {
+        "interval": "30s"
+      },
+      "actions": [],
+      "params": {
+        "index": [
+          "logs-security-*"
+        ],
+        "timeField": "@timestamp",
+        "esQuery": "{\"query\": {\"bool\": {\"filter\": [{\"term\": {\"network.zone\": \"ATTACK\"}}]}}}",
+        "size": 200,
+        "threshold": [
+          200
+        ],
+        "thresholdComparator": ">=",
+        "timeWindowSize": 1,
+        "timeWindowUnit": "m",
+        "excludeHitsFromPreviousRun": true,
+        "aggType": "count",
+        "groupBy": "all",
+        "searchType": "esQuery"
+      },
+      "scheduled_task_id": "5b05fef5-991f-4d43-94c1-0e40b2eac6e7",
+      "created_by": "elastic",
+      "updated_by": "elastic",
+      "created_at": "2026-12-15T12:56:31.613Z",
+      "updated_at": "2026-12-15T12:56:31.613Z",
+      "api_key_owner": "elastic",
+      "api_key_created_by_user": false,
+      "throttle": null,
+      "mute_all": false,
+      "notify_when": null,
+      "muted_alert_ids": [],
+      "execution_status": {
+        "status": "ok",
+        "last_execution_date": "2026-12-16T20:24:40.028Z",
+        "last_duration": 976
+      },
+      "last_run": {
+        "outcome": "succeeded",
+        "outcome_order": 0,
+        "warning": null,
+        "outcome_msg": null,
+        "alerts_count": {
+          "new": 0,
+          "ignored": 0,
+          "recovered": 1,
+          "active": 0
+        }
+      },
+      "next_run": "2026-12-16T20:25:09.911Z",
+      "revision": 0,
+      "running": false
+    },
+    {
+      "id": "5655c7b8-4bde-4e5d-87e2-8f3f388a6f2b",
+      "enabled": true,
+      "name": "Uyari Kurali 2 - SSH Kaba Kuvvet (Brute-Force) Saldirisi (>=5 Basarisiz Giris / 1 dk)",
+      "tags": [
+        "lab-siem",
+        "brute-force",
+        "ssh"
+      ],
+      "rule_type_id": ".es-query",
+      "consumer": "alerts",
+      "schedule": {
+        "interval": "30s"
+      },
+      "actions": [],
+      "params": {
+        "index": [
+          "logs-security-*"
+        ],
+        "timeField": "@timestamp",
+        "esQuery": "{\"query\": {\"bool\": {\"filter\": [{\"term\": {\"event.action\": \"ssh_login_failed\"}}]}}}",
+        "size": 50,
+        "threshold": [
+          5
+        ],
+        "thresholdComparator": ">=",
+        "timeWindowSize": 1,
+        "timeWindowUnit": "m",
+        "excludeHitsFromPreviousRun": true,
+        "aggType": "count",
+        "groupBy": "all",
+        "searchType": "esQuery"
+      },
+      "scheduled_task_id": "5655c7b8-4bde-4e5d-87e2-8f3f388a6f2b",
+      "created_by": "elastic",
+      "updated_by": "elastic",
+      "created_at": "2026-12-15T12:56:29.581Z",
+      "updated_at": "2026-12-15T12:56:29.581Z",
+      "api_key_owner": "elastic",
+      "api_key_created_by_user": false,
+      "throttle": null,
+      "mute_all": false,
+      "notify_when": null,
+      "muted_alert_ids": [],
+      "execution_status": {
+        "status": "ok",
+        "last_execution_date": "2026-12-16T20:25:09.917Z",
+        "last_duration": 88
+      },
+      "last_run": {
+        "outcome": "succeeded",
+        "outcome_order": 0,
+        "warning": null,
+        "outcome_msg": null,
+        "alerts_count": {
+          "new": 0,
+          "ignored": 0,
+          "recovered": 0,
+          "active": 0
+        }
+      },
+      "next_run": "2026-12-16T20:25:39.866Z",
+      "revision": 0,
+      "running": false
+    }
+  ]
+}

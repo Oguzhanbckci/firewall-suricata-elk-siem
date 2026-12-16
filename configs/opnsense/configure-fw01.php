@@ -207,6 +207,7 @@ $ids->general->eveLog->http->enable = '1';
 $ids->general->eveLog->http->extended = '1';
 
 $etOpenRules = [
+    'opnsense.test.rules',
     'emerging-scan.rules',
     'emerging-web_server.rules',
     'emerging-web_specific_apps.rules',

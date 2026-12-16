@@ -59,7 +59,7 @@ Ayrıntılı mimari, IP planı, trafik akışları ve güvenlik kontrol noktalar
 - [x] ELK kurulumu ve log ayrıştırma (`siem01` 8.17.2, ECS ayrıştırma)
 - [x] Kibana panoları (4 pano: `kibana-tum-panolar.ndjson`)
 - [x] Eşik tabanlı uyarı kuralları (3 kural)
-- [ ] Saldırı senaryoları ve ölçümler (en az 5)
+- [x] Saldırı senaryoları ve ölçümler (6 senaryo, PCAP ve sayısal metrikler)
 - [ ] Rapor ve demo
 
 ## Etik Kurallar
