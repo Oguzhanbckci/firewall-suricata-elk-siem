@@ -1,11 +1,6 @@
 # Firewall + Suricata + ELK ile Merkezi Log Analizi
 ### *(Centralized Log Analysis with Firewall + Suricata + ELK — Containerized & Interactive Simulation)*
 
-**Kurum / Bölüm:** T.C. Kastamonu Üniversitesi — Mühendislik ve Mimarlık Fakültesi — Bilgisayar Mühendisliği  
-**Ders:** Ağ ve Bilgi Güvenliği — Dönem Projesi  
-**Hazırlayan:** Oğuzhan Bıçakcı (`234410084`)  
-**Ders Sorumlusu:** Dr. Öğr. Üyesi Ahmet Nusret ÖZALP
-
 ---
 
 ## Proje Özeti (TR / EN)
@@ -70,7 +65,7 @@ docker compose --profile test run --rm traffic-generator
 
 Hem sanal makine (`fw01` OPNsense, `siem01`, `web01`, `kali01`) hem de Linux konteyner yapılandırmaları ayrı ayrı incelenebilir biçimde sunulmuştur:
 
-- **Linux `iptables` Güvenlik Duvarı Kural Dosyası:** [`configs/iptables.conf`](configs/iptables.conf) ve [`containers/firewall-suricata/iptables.conf`](containers/firewall-suricata/iptables.conf)
+- **Linux `iptables` Güvenlik Duvarı Kural Dosyası:** [`containers/firewall-suricata/iptables.conf`](containers/firewall-suricata/iptables.conf)
 - **OPNsense `pf` Paket Filtresi ve DNAT Kural Dosyası:** [`configs/opnsense/pf-firewall-rules.conf`](configs/opnsense/pf-firewall-rules.conf)
 - **OPNsense Otomatik Kurulum Betiği ve Maskelenmiş XML:** [`configs/opnsense/configure-fw01.php`](configs/opnsense/configure-fw01.php) · [`configs/opnsense/config-masked.xml`](configs/opnsense/config-masked.xml)
 - **Logstash 3-Portlu ECS Ayrıştırma Boru Hattı:** [`configs/elk/logstash/pipeline/security-logs.conf`](configs/elk/logstash/pipeline/security-logs.conf)
@@ -109,7 +104,7 @@ flowchart LR
 | [`dashboards/`](dashboards/) | 4 Kibana panosu ve 18 görselleştirmenin dışa aktarılmış `.ndjson` paketi |
 | [`scenarios/`](scenarios/) | `S1–S6` doğrulama senaryoları ve EPS/gecikme ölçüm betiği (`measure-siem-metrics.py`) |
 | [`evidence/`](evidence/) | Canlı sanal laboratuvar kanıtları: `.pcap` dosyaları, SIEM JSON logları, `iperf3` ölçümleri, ekran görüntüleri |
-| [`report/`](report/) | Kastamonu Üniversitesi resmi proje raporu ([`BMG_Oguzhan_Bicakci_234410084_MerkeziLogAnalizi.pdf`](report/BMG_Oguzhan_Bicakci_234410084_MerkeziLogAnalizi.pdf) ve `.docx`) |
+| [`report/`](report/) | Proje raporu ([`Proje-Raporu.pdf`](report/Proje-Raporu.pdf), [`Proje-Raporu.docx`](report/Proje-Raporu.docx), [`Proje-Raporu.md`](report/Proje-Raporu.md)) |
 | [`demo/`](demo/) | 10 dakikalık canlı/konteyner/simülasyon demo akışı ve soru-cevap rehberi |
 
 ---
