@@ -1,0 +1,281 @@
+# ==============================================================================
+# Firewall + Suricata + ELK ile Merkezi Log Analizi — Tam Konteyner Mimarisi
+# Hazırlayan: Oğuzhan Bıçakcı (234410084) — Kastamonu Üniversitesi Bilgisayar Müh.
+#
+# Tek Komutla Başlatma:
+#   cp .env.example .env
+#   docker compose up -d --build
+#
+# Erişim Noktaları:
+#   1) İki Dilli (TR/EN) İnteraktif Simülasyon : http://localhost:8080
+#   2) Kibana SOC Tek Panel & Uyarı Kuralları  : http://localhost:5601
+#   3) Elasticsearch REST API (Yalnızca Yerel) : http://127.0.0.1:9200
+#
+# İsteğe Bağlı Otomatik S1–S5 Doğrulama Trafiği Üretimi:
+#   docker compose --profile test run --rm traffic-generator
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. İki Dilli (Türkçe / İngilizce) İnteraktif Paket & SIEM Simülasyonu
+  # ----------------------------------------------------------------------------
+  simulation-ui:
+    build:
+      context: ./simulation
+      dockerfile: Dockerfile
+    container_name: lab-simulation-ui
+    restart: unless-stopped
+    ports:
+      - "${SIMULATION_PORT:-8080}:80"
+    networks:
+      lab_lan:
+        ipv4_address: 172.28.10.80
+
+  # ----------------------------------------------------------------------------
+  # 2. Konteyner Güvenlik Geçidi: Linux iptables.conf + Suricata IDS + syslog-ng
+  # ----------------------------------------------------------------------------
+  fw-suricata:
+    build:
+      context: ./containers/firewall-suricata
+      dockerfile: Dockerfile
+    container_name: lab-fw-suricata
+    hostname: fw01.lab.local
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - LOGSTASH_HOST=172.28.10.12
+      - TZ=${TZ:-Europe/Istanbul}
+    depends_on:
+      - logstash
+    networks:
+      lab_attack:
+        ipv4_address: 203.0.113.254
+      lab_dmz:
+        ipv4_address: 172.16.20.254
+      lab_lan:
+        ipv4_address: 172.28.10.254
+
+  # ----------------------------------------------------------------------------
+  # 3. İzole DMZ Hedef Sunucusu (web01: HTTP 80, EICAR 68B, SSH 22, UDP 5516)
+  # ----------------------------------------------------------------------------
+  dmz-web:
+    build:
+      context: ./containers/dmz-web
+      dockerfile: Dockerfile
+    container_name: lab-dmz-web01
+    hostname: web01
+    restart: unless-stopped
+    environment:
+      - LOGSTASH_HOST=172.28.10.12
+      - LOGSTASH_SYSLOG_PORT=5516
+      - TZ=${TZ:-Europe/Istanbul}
+    depends_on:
+      - logstash
+    networks:
+      lab_dmz:
+        ipv4_address: 172.16.20.10
+      lab_lan:
+        ipv4_address: 172.28.10.20
+
+  # ----------------------------------------------------------------------------
+  # 4. Merkezi SIEM Veri Katmanı — Elasticsearch 8.17.2 (127.0.0.1 Kilitli)
+  # ----------------------------------------------------------------------------
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-8.17.2}
+    container_name: lab-siem-elasticsearch
+    restart: unless-stopped
+    environment:
+      - node.name=siem01-es
+      - cluster.name=lab-siem-cluster
+      - discovery.type=single-node
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-ChangeMe_DemoSiem_2026!}
+      - ES_JAVA_OPTS=${ES_JAVA_OPTS:--Xms1g -Xmx1g}
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - TZ=${TZ:-Europe/Istanbul}
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es_security_data:/usr/share/elasticsearch/data
+    ports:
+      - "127.0.0.1:9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -u elastic:$${ELASTIC_PASSWORD} http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 25
+    networks:
+      lab_lan:
+        ipv4_address: 172.28.10.10
+
+  # ----------------------------------------------------------------------------
+  # 5. Elasticsearch Güvenlik & ECS İndeks Şablonu Otomatik İlklendirici
+  # ----------------------------------------------------------------------------
+  es-init:
+    image: curlimages/curl:8.11.1
+    container_name: lab-siem-es-init
+    restart: "no"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-ChangeMe_DemoSiem_2026!}
+      - KIBANA_SYSTEM_PASSWORD=${KIBANA_SYSTEM_PASSWORD:-ChangeMe_DemoSiem_2026!}
+    volumes:
+      - ./configs/elk/elasticsearch/index-template.json:/tmp/index-template.json:ro
+    command:
+      - /bin/sh
+      - -c
+      - |
+        echo "[es-init] kibana_system hizmet hesabi parolasi tanimlaniyor..."
+        curl -sf -X POST -u "elastic:$${ELASTIC_PASSWORD}" \
+          -H "Content-Type: application/json" \
+          "http://elasticsearch:9200/_security/user/kibana_system/_password" \
+          -d "{\"password\":\"$${KIBANA_SYSTEM_PASSWORD}\"}" >/dev/null
+        echo "[es-init] ECS indeks sablonu (logs-security-*) yukleniyor..."
+        curl -sf -X PUT -u "elastic:$${ELASTIC_PASSWORD}" \
+          -H "Content-Type: application/json" \
+          "http://elasticsearch:9200/_index_template/logs_security_ecs_template" \
+          -d @/tmp/index-template.json
+        echo ""
+        echo "[es-init] Tamamlandi."
+    networks:
+      - lab_lan
+
+  # ----------------------------------------------------------------------------
+  # 6. Merkezi Log Toplama & ECS Ayrıştırma — Logstash 8.17.2 (UDP 5514-5516)
+  # ----------------------------------------------------------------------------
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION:-8.17.2}
+    container_name: lab-siem-logstash
+    restart: unless-stopped
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      es-init:
+        condition: service_completed_successfully
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-ChangeMe_DemoSiem_2026!}
+      - LS_JAVA_OPTS=${LS_JAVA_OPTS:--Xms512m -Xmx512m}
+      - TZ=${TZ:-Europe/Istanbul}
+    volumes:
+      - ./configs/elk/logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./configs/elk/logstash/pipeline/security-logs.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+    ports:
+      - "5514:5514/udp"
+      - "5515:5515/udp"
+      - "5516:5516/udp"
+    networks:
+      lab_lan:
+        ipv4_address: 172.28.10.12
+
+  # ----------------------------------------------------------------------------
+  # 7. Görselleştirme & Eşik Uyarıları — Kibana 8.17.2
+  # ----------------------------------------------------------------------------
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION:-8.17.2}
+    container_name: lab-siem-kibana
+    restart: unless-stopped
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      es-init:
+        condition: service_completed_successfully
+    environment:
+      - SERVER_NAME=siem01-kibana
+      - SERVER_HOST=0.0.0.0
+      - ELASTICSEARCH_HOSTS=["http://elasticsearch:9200"]
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_SYSTEM_PASSWORD:-ChangeMe_DemoSiem_2026!}
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=lab_siem_saved_objects_encryption_key_2026_min32chars
+      - XPACK_SECURITY_ENCRYPTIONKEY=lab_siem_security_session_encryption_key_2026_32ch
+      - XPACK_REPORTING_ENCRYPTIONKEY=lab_siem_reporting_encryption_key_2026_min32chars
+      - TZ=${TZ:-Europe/Istanbul}
+    ports:
+      - "${KIBANA_PORT:-5601}:5601"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -I http://localhost:5601/api/status | grep -q '200 OK\\|302 Found'"]
+      interval: 15s
+      timeout: 10s
+      retries: 25
+    networks:
+      lab_lan:
+        ipv4_address: 172.28.10.11
+
+  # ----------------------------------------------------------------------------
+  # 8. Kibana 4 Pano (P1-P4) ve 3 Eşik Uyarı Kuralı Otomatik Yükleyici
+  # ----------------------------------------------------------------------------
+  kibana-init:
+    image: python:3.12-alpine
+    container_name: lab-siem-kibana-init
+    restart: "no"
+    depends_on:
+      kibana:
+        condition: service_healthy
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-ChangeMe_DemoSiem_2026!}
+    volumes:
+      - ./configs/elk/provision-kibana.py:/workspace/provision-kibana.py:ro
+    command:
+      - /bin/sh
+      - -c
+      - |
+        sleep 8
+        python3 /workspace/provision-kibana.py --kibana-url http://kibana:5601 --password "$${ELASTIC_PASSWORD}"
+    networks:
+      - lab_lan
+
+  # ----------------------------------------------------------------------------
+  # 9. İzole Doğrulama Trafiği Üreteci (İsteğe Bağlı Test Profili: S1–S5)
+  # ----------------------------------------------------------------------------
+  traffic-generator:
+    build:
+      context: ./containers/traffic-generator
+      dockerfile: Dockerfile
+    container_name: lab-attack-kali01
+    hostname: kali01
+    profiles:
+      - test
+    environment:
+      - FW_ATTACK_IP=203.0.113.254
+      - ATTACKER_IP=203.0.113.50
+    depends_on:
+      - fw-suricata
+      - dmz-web
+    networks:
+      lab_attack:
+        ipv4_address: 203.0.113.50
+
+# ==============================================================================
+# İZOLE SANAL KONTEYNER BÖLGELERİ (Etik Kural 1 Uyumlu Yalıtılmış Ağlar)
+# ==============================================================================
+networks:
+  # OPT1-ATTACK Bölgesi (RFC 5737 TEST-NET-3 — internal: true ile dış ağ çıkışı kapalıdır!)
+  lab_attack:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 203.0.113.0/24
+
+  # DMZ Hedef Sunucu Bölgesi (internal: true ile dış internetten izoledir)
+  lab_dmz:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.16.20.0/24
+
+  # LAN / SIEM Yönetim Bölgesi (Ev/kampüs 192.168.10.0/24 çakışmasını önlemek için 172.28.10.0/24)
+  lab_lan:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.10.0/24
+
+volumes:
+  es_security_data:

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firewall + Suricata + ELK | İnteraktif Paket &amp; SIEM Simülasyonu</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SOC SIM</div>
+      <div>
+        <h1 id="ui-title">Firewall + Suricata + ELK Merkezi Log Analizi Simülasyonu</h1>
+        <p id="ui-subtitle">Paketleri sürükleyip bırakın veya seçip Play'e basın: ACL, DNAT, Suricata DPI ve SIEM korelasyonunu adım adım izleyin</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="author-pill">
+        <span id="ui-author-lbl">Geliştiren:</span>
+        <strong>Oğuzhan Bıçakcı (234410084)</strong>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language Switcher">
+        <button id="btn-lang-tr" class="lang-btn active" type="button" onclick="setLanguage('tr')">TR Türkçe</button>
+        <button id="btn-lang-en" class="lang-btn" type="button" onclick="setLanguage('en')">EN English</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Packet Tray + Custom Builder -->
+    <aside class="sidebar">
+      <div class="card tray-card">
+        <div class="card-header">
+          <h2 id="ui-tray-title">1. Paket Seçin veya Sürükleyin</h2>
+          <span class="badge-hint" id="ui-tray-hint">Sürükle &amp; Bırak</span>
+        </div>
+        <p class="tray-desc" id="ui-tray-desc">
+          Normal, zararlı ve yüksek trafikli paketlerden birini sağdaki sahneye bırakın ya da tıklayıp <strong>Play</strong> tuşuna basın.
+        </p>
+
+        <div id="packet-list" class="packet-list">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </div>
+
+      <!-- Custom Packet Builder -->
+      <div class="card builder-card">
+        <div class="card-header">
+          <h2 id="ui-builder-title">Özel Paket Üretici</h2>
+          <span class="badge-neutral" id="ui-builder-badge">Kendi Paketini Test Et</span>
+        </div>
+        <form id="custom-packet-form" class="builder-form" onsubmit="handleCustomLaunch(event)">
+          <div class="form-row">
+            <label for="cp-src" id="lbl-cp-src">Kaynak Bölge</label>
+            <select id="cp-src">
+              <option value="ATTACK">ATTACK — kali01 (203.0.113.50)</option>
+              <option value="DMZ">DMZ — web01 (172.16.20.10)</option>
+              <option value="LAN">LAN — Yönetici (192.168.10.2)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="cp-dst" id="lbl-cp-dst">Hedef Düğüm</label>
+            <select id="cp-dst">
+              <option value="FW_VIP">Firewall VIP / DNAT (203.0.113.1)</option>
+              <option value="DMZ_WEB">DMZ Sunucu — web01 (172.16.20.10)</option>
+              <option value="LAN_SIEM">LAN SIEM — siem01 (192.168.10.10)</option>
+            </select>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label for="cp-proto" id="lbl-cp-proto">Protokol</label>
+              <select id="cp-proto">
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="cp-port" id="lbl-cp-port">Hedef Port</label>
+              <select id="cp-port">
+                <option value="80">80 (HTTP)</option>
+                <option value="2222">2222 (SSH DNAT)</option>
+                <option value="445">445 (SMB - Kapalı)</option>
+                <option value="22">22 (SSH Doğrudan)</option>
+                <option value="5516">5516 (Syslog UDP)</option>
+                <option value="5601">5601 (Kibana UI)</option>
+                <option value="9200">9200 (Elasticsearch)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label for="cp-payload" id="lbl-cp-payload">İçerik (Payload)</label>
+              <select id="cp-payload">
+                <option value="clean" id="opt-pay-clean">Temiz / Normal Veri</option>
+                <option value="sqli" id="opt-pay-sqli">SQLi / XSS Test İmzası</option>
+                <option value="eicar" id="opt-pay-eicar">EICAR 68B Test Dizgesi</option>
+                <option value="ssh_fail" id="opt-pay-ssh">Hatalı SSH Parolası (x6)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="cp-mode" id="lbl-cp-mode">Boyut / Trafik</label>
+              <select id="cp-mode">
+                <option value="single" id="opt-mode-single">Standart (64–380 B)</option>
+                <option value="jumbo" id="opt-mode-jumbo">Yüksek Boyut (1480 B)</option>
+                <option value="burst" id="opt-mode-burst">Yoğun Akış (750 EPS)</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-secondary btn-full" id="btn-cp-send">
+            ⚡ Özel Paketi Sahneye Gönder
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Center & Right Area -->
+    <section class="main-stage">
+      <!-- Playback Control Bar & Drop Zone -->
+      <div class="control-bar card">
+        <div
+          id="packet-dropzone"
+          class="dropzone"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleDrop(event)"
+        >
+          <span class="drop-icon">📦</span>
+          <div class="drop-meta">
+            <span class="drop-label" id="ui-drop-label"> Seçili Paket (Buraya Sürükleyip Bırakabilirsiniz):</span>
+            <strong id="ui-active-packet-name">—</strong>
+          </div>
+          <span id="ui-active-packet-tag" class="pkt-cat-pill cat-normal">NORMAL</span>
+        </div>
+
+        <div class="playback-controls">
+          <button id="btn-play" class="btn btn-primary" type="button" onclick="playSimulation()">
+            ▶ <span id="lbl-play">Oynat</span>
+          </button>
+          <button id="btn-pause" class="btn btn-outline" type="button" onclick="pauseSimulation()" disabled>
+            ⏸ <span id="lbl-pause">Duraklat</span>
+          </button>
+          <button id="btn-step" class="btn btn-outline" type="button" onclick="stepSimulation()">
+            ⏭ <span id="lbl-step">Adım Adım</span>
+          </button>
+          <button id="btn-tour" class="btn btn-accent" type="button" onclick="toggleAutoTour()">
+            🎬 <span id="lbl-tour">Otomatik Tur</span>
+          </button>
+          <button id="btn-reset" class="btn btn-ghost" type="button" onclick="resetAllMetrics()">
+            ↺ <span id="lbl-reset">Sıfırla</span>
+          </button>
+
+          <div class="speed-box">
+            <label for="sel-speed" id="lbl-speed">Hız:</label>
+            <select id="sel-speed" onchange="changeSpeed(this.value)">
+              <option value="0.6">0.6x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.8">1.8x</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plain-Language Step-by-Step Narrator -->
+      <div class="narrator-card card" id="narrator-box">
+        <div class="step-track" id="step-track">
+          <div class="step-pill active" data-step="0" id="st-0">1. Paket Üretimi</div>
+          <div class="step-arrow">→</div>
+          <div class="step-pill" data-step="1" id="st-1">2. NAT &amp; Firewall ACL</div>
+          <div class="step-arrow">→</div>
+          <div class="step-pill" data-step="2" id="st-2">3. Suricata DPI</div>
+          <div class="step-arrow">→</div>
+          <div class="step-pill" data-step="3" id="st-3">4. Hedef &amp; Syslog</div>
+          <div class="step-arrow">→</div>
+          <div class="step-pill" data-step="4" id="st-4">5. ECS &amp; Kibana SIEM</div>
+        </div>
+        <div class="narrator-body">
+          <div class="narrator-status" id="narrator-badge">HAZIR</div>
+          <div class="narrator-text">
+            <h3 id="narrator-headline">Simülasyon Başlatılmaya Hazır</h3>
+            <p id="narrator-detail">
+              Sol taraftaki listeden bir paket seçin veya bu alana sürükleyip bırakın, ardından <strong>Oynat (Play)</strong> düğmesine basarak paketin güvenlik duvarı, Suricata IDS ve ELK SIEM üzerindeki yolculuğunu izleyin.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual SVG Network Topology Stage -->
+      <div class="topology-card card">
+        <div class="topo-header">
+          <div>
+            <h2 id="ui-topo-title">2. Canlı 4-Bölgeli Ağ Topolojisi ve Merkezi Log Akışı</h2>
+            <span class="topo-sub" id="ui-topo-sub">Düz çizgiler ağ paket akışını, kesikli çizgiler ise UDP 5514/5515/5516 Syslog telemetrisini gösterir.</span>
+          </div>
+          <div class="topo-legend">
+            <span class="leg-item"><i class="dot dot-normal"></i> <span id="leg-allow">İzin Verilen Paket</span></span>
+            <span class="leg-item"><i class="dot dot-block"></i> <span id="leg-block">ACL Engeli (DROP)</span></span>
+            <span class="leg-item"><i class="dot dot-alert"></i> <span id="leg-dpi">Suricata DPI Alarmı</span></span>
+            <span class="leg-item"><i class="dot dot-syslog"></i> <span id="leg-syslog">UDP Syslog Kaydı</span></span>
+          </div>
+        </div>
+
+        <div class="svg-wrapper">
+          <svg id="topo-svg" viewBox="0 0 980 336" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+              </marker>
+              <marker id="arrow-syslog" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1" />
+              </marker>
+            </defs>
+
+            <!-- Zone Background Containers -->
+            <!-- ATTACK ZONE -->
+            <rect x="16" y="16" width="186" height="142" rx="12" class="zone-bg zone-attack" />
+            <text x="28" y="37" class="zone-title fill-attack" id="svg-z-attack">OPT1-ATTACK (İzole)</text>
+            <text x="28" y="51" class="zone-cidr">203.0.113.0/24 · em3</text>
+
+            <!-- LAN ADMIN SOURCE -->
+            <rect x="16" y="176" width="186" height="146" rx="12" class="zone-bg zone-lan" />
+            <text x="28" y="197" class="zone-title fill-lan" id="svg-z-lanclient">LAN YÖNETİM (Host-Only)</text>
+            <text x="28" y="211" class="zone-cidr">192.168.10.0/24 · em1</text>
+
+            <!-- FIREWALL + SURICATA CENTER -->
+            <rect x="236" y="16" width="252" height="306" rx="14" class="zone-bg zone-fw" />
+            <text x="250" y="37" class="zone-title fill-fw" id="svg-z-fw">GÜVENLİK GEÇİDİ (fw01)</text>
+            <text x="250" y="51" class="zone-cidr" id="svg-z-fw-sub">OPNsense / iptables + Suricata 8.0.6</text>
+
+            <!-- DMZ ZONE -->
+            <rect x="536" y="16" width="192" height="142" rx="12" class="zone-bg zone-dmz" />
+            <text x="548" y="37" class="zone-title fill-dmz" id="svg-z-dmz">DMZ HEDEF BÖLGESİ</text>
+            <text x="548" y="51" class="zone-cidr">172.16.20.0/24 · em2</text>
+
+            <!-- LAN SIEM STACK -->
+            <rect x="536" y="176" width="428" height="146" rx="12" class="zone-bg zone-siem" />
+            <text x="550" y="197" class="zone-title fill-siem" id="svg-z-siem">MERKEZİ ELK SIEM YIĞINI (siem01 — 192.168.10.10)</text>
+            <text x="550" y="211" class="zone-cidr" id="svg-z-siem-sub">Logstash ECS Normalizasyonu → Elasticsearch 8.17.2 → Kibana Tek Panel</text>
+
+            <!-- Static Network Links -->
+            <!-- Kali -> Firewall -->
+            <path id="link-attack-fw" d="M 184 104 L 256 104" class="net-link" marker-end="url(#arrow-gray)" />
+            <!-- LAN Client -> Firewall -->
+            <path id="link-lan-fw" d="M 184 268 L 256 216" class="net-link" marker-end="url(#arrow-gray)" />
+            <!-- Firewall ACL -> Suricata -->
+            <path id="link-fw-sur" d="M 362 142 L 362 180" class="net-link" marker-end="url(#arrow-gray)" />
+            <!-- Firewall/Suricata -> DMZ web01 -->
+            <path id="link-fw-dmz" d="M 468 104 L 552 104" class="net-link" marker-end="url(#arrow-gray)" />
+            <!-- LAN Client / FW -> Kibana/SIEM direct -->
+            <path id="link-fw-siem" d="M 468 232 L 552 264" class="net-link" marker-end="url(#arrow-gray)" />
+
+            <!-- Syslog Dashed Telemetry Links -->
+            <!-- UDP 5514 Filterlog -->
+            <path id="link-sys-5514" d="M 362 142 C 362 286, 475 292, 552 286" class="syslog-link" marker-end="url(#arrow-syslog)" />
+            <rect x="454" y="280" width="72" height="17" rx="4" class="port-tag tag-5514" />
+            <text x="490" y="292" text-anchor="middle" class="port-tag-txt">UDP 5514</text>
+
+            <!-- UDP 5515 Suricata EVE -->
+            <path id="link-sys-5515" d="M 468 220 C 502 232, 518 255, 552 268" class="syslog-link" marker-end="url(#arrow-syslog)" />
+            <rect x="454" y="236" width="72" height="17" rx="4" class="port-tag tag-5515" />
+            <text x="490" y="248" text-anchor="middle" class="port-tag-txt">UDP 5515</text>
+
+            <!-- UDP 5516 web01 rsyslog -->
+            <path id="link-sys-5516" d="M 628 144 L 609 234" class="syslog-link" marker-end="url(#arrow-syslog)" />
+            <rect x="630" y="153" width="72" height="17" rx="4" class="port-tag tag-5516" />
+            <text x="666" y="165" text-anchor="middle" class="port-tag-txt">UDP 5516</text>
+
+            <!-- Logstash -> Elasticsearch -> Kibana -->
+            <path id="link-ls-es" d="M 666 272 L 702 272" class="net-link" marker-end="url(#arrow-gray)" />
+            <path id="link-es-kb" d="M 814 272 L 850 272" class="net-link" marker-end="url(#arrow-gray)" />
+
+            <!-- Nodes -->
+            <!-- NODE: kali01 -->
+            <g id="node-kali" class="topo-node">
+              <rect x="32" y="64" width="152" height="78" rx="10" class="node-box node-attack" />
+              <text x="108" y="88" text-anchor="middle" class="node-title" id="svg-n-kali">kali01 (Saldırgan)</text>
+              <text x="108" y="106" text-anchor="middle" class="node-ip">203.0.113.50</text>
+              <text x="108" y="124" text-anchor="middle" class="node-sub" id="svg-n-kali-sub">nmap · hydra · curl · hping3</text>
+            </g>
+
+            <!-- NODE: LAN Admin -->
+            <g id="node-lan" class="topo-node">
+              <rect x="32" y="228" width="152" height="78" rx="10" class="node-box node-lan" />
+              <text x="108" y="252" text-anchor="middle" class="node-title" id="svg-n-admin">Yönetici İstemci</text>
+              <text x="108" y="270" text-anchor="middle" class="node-ip">192.168.10.2</text>
+              <text x="108" y="288" text-anchor="middle" class="node-sub" id="svg-n-admin-sub">SSH · WebGUI · Kibana</text>
+            </g>
+
+            <!-- NODE: Firewall Packet Filter & DNAT -->
+            <g id="node-fw-acl" class="topo-node">
+              <rect x="256" y="64" width="212" height="78" rx="10" class="node-box node-fw" />
+              <text x="362" y="87" text-anchor="middle" class="node-title" id="svg-n-acl">1) Firewall ACL &amp; DNAT</text>
+              <text x="362" y="105" text-anchor="middle" class="node-ip">iptables.conf / pf filterlog</text>
+              <text x="362" y="123" text-anchor="middle" class="node-sub" id="svg-n-acl-sub">Default-Deny · 80 &amp; 2222→22</text>
+            </g>
+
+            <!-- NODE: Suricata DPI -->
+            <g id="node-suricata" class="topo-node">
+              <rect x="256" y="182" width="212" height="78" rx="10" class="node-box node-suricata" />
+              <text x="362" y="205" text-anchor="middle" class="node-title" id="svg-n-sur">2) Suricata 8.0.6 IDS (DPI)</text>
+              <text x="362" y="223" text-anchor="middle" class="node-ip" id="svg-n-sur-mid">Hyperscan · 34.189 Kural</text>
+              <text x="362" y="241" text-anchor="middle" class="node-sub" id="svg-n-sur-sub">SQLi · XSS · EICAR (sid:7999999)</text>
+            </g>
+
+            <!-- Firewall Status Pill -->
+            <g id="fw-verdict-pill" opacity="0">
+              <rect id="fw-verdict-bg" x="277" y="274" width="170" height="30" rx="15" fill="#10b981" />
+              <text id="fw-verdict-txt" x="362" y="293" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">PASS</text>
+            </g>
+
+            <!-- NODE: DMZ web01 -->
+            <g id="node-web01" class="topo-node">
+              <rect x="552" y="64" width="156" height="78" rx="10" class="node-box node-dmz" />
+              <text x="630" y="88" text-anchor="middle" class="node-title" id="svg-n-web">web01 (DMZ Hedef)</text>
+              <text x="630" y="106" text-anchor="middle" class="node-ip">172.16.20.10</text>
+              <text x="630" y="124" text-anchor="middle" class="node-sub" id="svg-n-web-sub">DVWA HTTP:80 · OpenSSH:22</text>
+            </g>
+
+            <!-- NODE: Logstash -->
+            <g id="node-logstash" class="topo-node">
+              <rect x="552" y="232" width="114" height="78" rx="9" class="node-box node-siem" />
+              <text x="609" y="256" text-anchor="middle" class="node-title">Logstash</text>
+              <text x="609" y="274" text-anchor="middle" class="node-ip">ECS Pipeline</text>
+              <text x="609" y="292" text-anchor="middle" class="node-sub">Grok · CSV · JSON</text>
+            </g>
+
+            <!-- NODE: Elasticsearch -->
+            <g id="node-elastic" class="topo-node">
+              <rect x="702" y="232" width="112" height="78" rx="9" class="node-box node-siem" />
+              <text x="758" y="256" text-anchor="middle" class="node-title">Elasticsearch</text>
+              <text x="758" y="274" text-anchor="middle" class="node-ip">127.0.0.1:9200</text>
+              <text x="758" y="292" text-anchor="middle" class="node-sub">logs-security-*</text>
+            </g>
+
+            <!-- NODE: Kibana -->
+            <g id="node-kibana" class="topo-node">
+              <rect x="850" y="232" width="102" height="78" rx="9" class="node-box node-kibana" />
+              <text x="901" y="256" text-anchor="middle" class="node-title">Kibana SOC</text>
+              <text x="901" y="274" text-anchor="middle" class="node-ip">:5601 (P1–P4)</text>
+              <text x="901" y="292" text-anchor="middle" class="node-sub" id="svg-n-kb-sub">4 Pano · 3 Kural</text>
+            </g>
+
+            <!-- Dynamic Animated Packet Layer -->
+            <g id="anim-layer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bottom 3-Column Inspection & SOC Dashboard Grid -->
+      <div class="bottom-grid">
+        <!-- Panel A: Firewall Configuration & Rule Match Table -->
+        <div class="card inspector-card">
+          <div class="card-header">
+            <h2 id="ui-acl-title">3. Güvenlik Duvarı (.conf) &amp; IDS Eşleşmesi</h2>
+            <div class="syntax-tabs">
+              <button id="tab-iptables" class="tab-btn active" type="button" onclick="setSyntaxMode('iptables')">iptables.conf</button>
+              <button id="tab-pf" class="tab-btn" type="button" onclick="setSyntaxMode('pf')">OPNsense pf.conf</button>
+            </div>
+          </div>
+
+          <div class="rule-table-wrap">
+            <table class="rule-table">
+              <thead>
+                <tr>
+                  <th id="th-rule-id">Kural</th>
+                  <th id="th-rule-expr">Yapılandırma Satırı (.conf)</th>
+                  <th id="th-rule-act">Karar</th>
+                  <th id="th-rule-hits">Sayaç</th>
+                </tr>
+              </thead>
+              <tbody id="acl-tbody">
+                <!-- Populated by app.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="suricata-box" id="suricata-status-box">
+            <div class="sur-hdr">
+              <strong id="ui-sur-hdr">Suricata 8.0.6 Derin Paket İnceleme (DPI):</strong>
+              <span id="sur-pill" class="mini-pill pill-idle">BEKLEMEDE</span>
+            </div>
+            <code id="sur-sig-line">Henüz imza tetiklenmedi (Temiz trafik veya L3/L4 seviyesinde engellendi).</code>
+          </div>
+        </div>
+
+        <!-- Panel B: Raw Syslog -> ECS JSON Normalizer -->
+        <div class="card inspector-card">
+          <div class="card-header">
+            <h2 id="ui-ecs-title">4. Ham Syslog → Logstash ECS Normalizasyonu</h2>
+            <span class="badge-port" id="ecs-port-badge">UDP 5514 / 5515 / 5516</span>
+          </div>
+
+          <div class="log-pane">
+            <div class="log-label">
+              <span id="ui-raw-lbl">Gelen Ham Syslog Satırı (CSV / EVE / sshd-session):</span>
+            </div>
+            <pre id="raw-log-box" class="code-box raw-box">Simülasyon çalıştığında ağ bileşenlerinin ürettiği gerçek ham Syslog kaydı burada görünür...</pre>
+
+            <div class="transform-divider">
+              <span id="ui-ecs-arrow">⬇ Logstash (security-logs.conf) ECS Alan Eşlemesi ⬇</span>
+            </div>
+
+            <div class="log-label">
+              <span id="ui-json-lbl">Elasticsearch'e Yazılan Ortak ECS JSON Belgesi:</span>
+            </div>
+            <pre id="ecs-json-box" class="code-box ecs-box">{
+  "index": "logs-security-2026.12.22",
+  "status": "waiting_for_packet"
+}</pre>
+          </div>
+        </div>
+
+        <!-- Panel C: Mini Kibana Single-Pane SOC & Threshold Alerts -->
+        <div class="card soc-card">
+          <div class="card-header">
+            <h2 id="ui-soc-title">5. Kibana SOC Tek Panel &amp; Eşik Uyarıları</h2>
+            <span class="badge-live" id="ui-soc-live">● CANLI TELEMETRİ</span>
+          </div>
+
+          <!-- 4 KPI Metrics -->
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span class="kpi-lbl" id="kpi-lbl-total">Toplam Log</span>
+              <strong class="kpi-val text-slate" id="kpi-total">0</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-lbl" id="kpi-lbl-block">FW Engellenen</span>
+              <strong class="kpi-val text-red" id="kpi-blocks">0</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-lbl" id="kpi-lbl-ids">Suricata Alarm</span>
+              <strong class="kpi-val text-amber" id="kpi-alerts">0</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-lbl" id="kpi-lbl-ssh">Başarısız SSH</span>
+              <strong class="kpi-val text-purple" id="kpi-ssh">0</strong>
+            </div>
+          </div>
+
+          <!-- Performance Gauges (EPS, Bandwidth, Latency) -->
+          <div class="perf-box">
+            <div class="perf-row">
+              <span id="ui-bw-lbl">iperf3 DMZ TCP Bant Genişliği:</span>
+              <strong id="perf-bw-val">24.10 Mbps (Normal)</strong>
+            </div>
+            <div class="meter-track">
+              <div id="perf-bw-bar" class="meter-fill fill-green" style="width: 100%"></div>
+            </div>
+            <div class="perf-sub-metrics">
+              <span>EPS: <strong id="perf-eps-val">0</strong> <small>(Tepe/Peak: <span id="perf-peak-eps">0</span>)</small></span>
+              <span>Lag: <strong id="perf-lag-val">463 ms</strong></span>
+              <span>Syslog Drop: <strong class="text-green">0</strong></span>
+            </div>
+          </div>
+
+          <!-- 3 Threshold Alert Rules -->
+          <div class="alerts-section">
+            <div class="alerts-hdr" id="ui-rules-hdr">Eşik Tabanlı Uyarı Kuralları (1 dk Penceresi):</div>
+            <div class="alert-rules-list">
+              <div id="rule-alert-1" class="alert-rule-item">
+                <span class="rule-dot"></span>
+                <div class="rule-info">
+                  <strong id="r1-title">Kural 1: Port Tarama Tespiti</strong>
+                  <small id="r1-cond">event.action:"block" ≥ 20 / 1 dk</small>
+                </div>
+                <span class="rule-state" id="r1-state">İZLENİYOR (0/20)</span>
+              </div>
+              <div id="rule-alert-2" class="alert-rule-item">
+                <span class="rule-dot"></span>
+                <div class="rule-info">
+                  <strong id="r2-title">Kural 2: SSH Kaba Kuvvet (Brute-Force)</strong>
+                  <small id="r2-cond">ssh_login_failed ≥ 5 / 1 dk</small>
+                </div>
+                <span class="rule-state" id="r2-state">İZLENİYOR (0/5)</span>
+              </div>
+              <div id="rule-alert-3" class="alert-rule-item">
+                <span class="rule-dot"></span>
+                <div class="rule-info">
+                  <strong id="r3-title">Kural 3: Yoğun ATTACK Bölgesi Trafiği</strong>
+                  <small id="r3-cond">network.zone:"ATTACK" ≥ 200 / 1 dk</small>
+                </div>
+                <span class="rule-state" id="r3-state">İZLENİYOR (0/200)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Event Feed -->
+          <div class="feed-section">
+            <div class="alerts-hdr" id="ui-feed-hdr">Son Korelasyon Kayıtları (source.ip / event.dataset):</div>
+            <div id="event-feed" class="event-feed">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

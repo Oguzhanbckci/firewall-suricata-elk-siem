@@ -5,7 +5,7 @@
 set -euo pipefail
 
 ELK_DIR="${1:-$HOME/elk}"
-PASS="${SIEM_PASS:-LabGuvenlik2026!}"
+PASS="${SIEM_PASS:?Lutfen once 'export SIEM_PASS=<GUCLU_PAROLA>' ile ortam degiskeni belirleyin}"
 
 echo "=== 1. Sistem paketleri ve Docker Engine kuruluyor ==="
 sudo apt-get update -y

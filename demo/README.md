@@ -1,3 +1,5 @@
-# Demo (10 dakika)
+# Demo (10 Dakika)
 
-Demo akışı, süre planı ve olası soru-cevap notları bu klasörde yer alacaktır.
+10 dakikalık canlı/kayıtlı sunum akışı, sunum öncesi hazırlık kontrol listesi ve muhtemel hoca sorularına teknik yanıtlar aşağıdaki dosyadadır:
+
+- [10 Dakikalık Demo Akışı ve Soru-Cevap Rehberi](10-Dakika-Demo-ve-Soru-Cevap-Rehberi.md)

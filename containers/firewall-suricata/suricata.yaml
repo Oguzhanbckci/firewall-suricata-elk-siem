@@ -1,0 +1,38 @@
+%YAML 1.1
+---
+vars:
+  address-groups:
+    HOME_NET: "[192.168.10.0/24,172.16.20.0/24,172.28.10.0/24]"
+    EXTERNAL_NET: "any"
+  port-groups:
+    HTTP_PORTS: "80"
+    SSH_PORTS: "[22,2222]"
+
+default-log-dir: /var/log/suricata/
+
+stats:
+  enabled: yes
+  interval: 15
+
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      community-id: true
+      types:
+        - alert:
+            payload: yes
+            payload-printable: yes
+            http-body-printable: yes
+        - http:
+            extended: yes
+
+app-layer:
+  protocols:
+    http:
+      enabled: yes
+
+default-rule-path: /etc/suricata/rules
+rule-files:
+  - local.rules

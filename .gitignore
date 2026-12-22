@@ -15,7 +15,9 @@ secrets/
 # Büyük ham paket yakalamaları (yalnızca küçük örnek pcap'ler paylaşılır)
 evidence/pcap/raw/
 
-# İşletim sistemi / editör dosyaları
+# İşletim sistemi / editör / Python önbellek dosyaları
+__pycache__/
+*.py[cod]
 Thumbs.db
 desktop.ini
 .DS_Store

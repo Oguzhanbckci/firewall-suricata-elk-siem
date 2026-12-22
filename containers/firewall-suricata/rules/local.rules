@@ -1,0 +1,19 @@
+# ==============================================================================
+# Suricata 8.x Konteyner İmza Seti (EICAR + S3 Web DPI Doğrulama Kuralları)
+# Proje: Firewall + Suricata + ELK ile Merkezi Log Analizi — Oğuzhan Bıçakcı
+# ==============================================================================
+
+# S5: Standart 68-Bayt EICAR Test Dosyası Tespiti (OPNsense test.rules sid:7999999 uyumlu)
+alert http any any -> $HOME_NET any (msg:"OPNsense test eicar virus"; flow:established; content:"EICAR-STANDARD-ANTIVIRUS-TEST-FILE"; classtype:misc-activity; sid:7999999; rev:1;)
+
+# S3-A: HTTP URI üzerinde SQL Injection Test Deseni Tespiti
+alert http any any -> $HOME_NET $HTTP_PORTS (msg:"ET WEB_SERVER Possible SQL Injection Attempt in URI"; flow:to_server,established; http.uri; content:"SELECT"; nocase; classtype:web-application-attack; sid:2006446; rev:1;)
+
+# S3-B: HTTP URI üzerinde XSS (<script>) Test Deseni Tespiti
+alert http any any -> $HOME_NET $HTTP_PORTS (msg:"ET WEB_SERVER Cross-Site Scripting (XSS) Attempt in URI"; flow:to_server,established; http.uri; content:"<script>"; nocase; classtype:web-application-attack; sid:2009714; rev:1;)
+
+# S3-C: Dizin Geçişi (/etc/passwd) Denemesi Tespiti
+alert http any any -> $HOME_NET $HTTP_PORTS (msg:"ET WEB_SERVER Directory Traversal /etc/passwd Attempt"; flow:to_server,established; http.uri; content:"etc/passwd"; nocase; classtype:attempted-recon; sid:2001219; rev:1;)
+
+# S3-D: Tarayıcı / Otomasyon Test User-Agent Tespiti
+alert http any any -> $HOME_NET $HTTP_PORTS (msg:"ET SCAN Suspicious Security Scanner User-Agent (Sqlmap/Nikto-Sim)"; flow:to_server,established; http.user_agent; content:"sqlmap"; nocase; classtype:web-application-attack; sid:2008538; rev:1;)

@@ -12,7 +12,7 @@
 
 ## 0.2 Kullanılan Yazılımlar
 
-Sürümler kurulum sırasında doldurulacaktır (Etik kural 3: raporda sürüm numaraları belirtilir).
+Aşağıdaki tabloda laboratuvar ortamında kurulan ve doğrulanan tüm yazılımların kesin sürüm numaraları listelenmiştir (Etik Kural 3).
 
 | Yazılım | Görev | Sürüm | Kaynak |
 |---|---|---|---|

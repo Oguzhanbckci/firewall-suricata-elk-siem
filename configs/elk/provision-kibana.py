@@ -199,7 +199,7 @@ def build_all_visualizations():
         ]),
         make_vis("vis-perf-eps", "Zaman Dilimine Göre İşlenen Log Hacmi (EPS Eğrisi)", "line", [
             count_metric,
-            {"id": "2", "enabled": True, "type": "date_histogram", "schema": "segment", "params": {"field": "@timestamp", "interval": "second", "min_doc_count": 0}},
+            {"id": "2", "enabled": True, "type": "date_histogram", "schema": "segment", "params": {"field": "@timestamp", "interval": "s", "min_doc_count": 0}},
         ]),
         make_vis("vis-perf-lag-line", "Zamana Göre Ortalama Ayrıştırma ve İletim Gecikmesi (ms)", "line", [
             {"id": "1", "enabled": True, "type": "avg", "schema": "metric", "params": {"field": "metrics.ingest_lag_ms", "customLabel": "Gecikme (ms)"}},

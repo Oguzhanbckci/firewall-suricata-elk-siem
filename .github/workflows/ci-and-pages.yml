@@ -1,0 +1,65 @@
+name: Validate Container Stack & Deploy Bilingual Simulation
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  validate-configs:
+    name: Validate Docker Compose, Firewall .conf & Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate root docker-compose.yml & VM ELK compose
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          docker compose --profile test config -q
+
+      - name: Validate Python scripts syntax
+        run: |
+          python3 -m py_compile \
+            configs/elk/provision-kibana.py \
+            scenarios/measure-siem-metrics.py \
+            containers/dmz-web/app.py \
+            containers/traffic-generator/run-scenarios.py
+
+      - name: Build lightweight container images (simulation-ui, fw-suricata, dmz-web, traffic-generator)
+        run: |
+          docker compose --profile test build simulation-ui fw-suricata dmz-web traffic-generator
+
+  deploy-simulation-pages:
+    name: Publish Interactive Bilingual Simulation to GitHub Pages
+    needs: validate-configs
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload simulation/ static bundle
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./simulation"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

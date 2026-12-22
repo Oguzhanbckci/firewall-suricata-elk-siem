@@ -1,12 +1,10 @@
-# Kanıtlar
+# Kanıtlar (`evidence/`)
 
-Her test senaryosu için toplanan kanıtlar bu klasörde saklanır.
+İzole sanal laboratuvar testlerinden (`S1–S6`) ve iki dilli interaktif simülasyondan elde edilen doğrulanabilir kanıt dosyaları bu dizinde yer alır.
 
 | Klasör | İçerik |
 |---|---|
-| `logs/` | Senaryolara ait log çıktıları (Suricata alarmları, firewall logları, Logstash çıktıları) |
-| `pcap/` | Senaryolar sırasında `tcpdump` ile alınmış küçük paket yakalamaları |
-| `screenshots/` | Pano, uyarı ve yapılandırma ekran görüntüleri |
-| `measurements/` | `iperf3`, `hping3` ve log gecikme ölçüm çıktıları |
-
-Dosya adlandırma kuralı: `S<senaryo-no>_<kısa-açıklama>_<YYYYAAGG>.<uzantı>` (örnek: `S1_nmap-tarama_20261215.pcap`)
+| [`logs/`](logs/) | `fw01` ve `siem01` doğrulama çıktıları (`01_fw01_verification.txt`), `S1–S5` Elasticsearch ECS JSON örnekleri ve Kibana eşik uyarı geçmişi |
+| [`pcap/`](pcap/) | Senaryolar sırasında yakalanmış paket kayıtları (`S1_port_scan.pcap` .. `S5_eicar.pcap`) |
+| [`measurements/`](measurements/) | `iperf3` temel (`24.1 Mbps`) ve yük altı (`9.11 Mbps`) çıktıları, `tcpreplay` çıktısı ve `S6_eps_latency.md` (`750 EPS`, `463.3 ms` P50 gecikme) |
+| [`screenshots/`](screenshots/) | OPNsense konsolu, 4 canlı Kibana panosu (`P1–P4`), 3 eşik kuralı ve iki dilli interaktif simülasyonun (`08_simulation_tr.png`, `09_simulation_en.png`) ekran görüntüleri |

@@ -1,5 +1,9 @@
-# Rapor
+# Proje Raporu (Kastamonu Üniversitesi Resmi Şablonu)
 
-6–8 sayfalık proje raporu bu klasörde yer alacaktır.
+T.C. Kastamonu Üniversitesi Mühendislik ve Mimarlık Fakültesi Bilgisayar Mühendisliği Bölümü **Ağ ve Bilgi Güvenliği** dersi resmi araştırma projesi şablonu tasarımına birebir sadık kalınarak hazırlanmıştır.
 
-Bölümler: Amaç, Tasarım, Uygulama, Bulgular, Sınırlılıklar, Sonuç, Kaynakça.
+- **Resmi Teslim Adı (PDF):** [BMG_Oguzhan_Bicakci_234410084_MerkeziLogAnalizi.pdf](BMG_Oguzhan_Bicakci_234410084_MerkeziLogAnalizi.pdf)
+- **Resmi Taslak Üzerinden Doldurulmuş Word (`.docx`):** [BMG_Oguzhan_Bicakci_234410084_MerkeziLogAnalizi.docx](BMG_Oguzhan_Bicakci_234410084_MerkeziLogAnalizi.docx)
+- **Depo Kısayol Kopyaları:** [Proje-Raporu.pdf](Proje-Raporu.pdf) · [Proje-Raporu.docx](Proje-Raporu.docx) · [Proje-Raporu.md](Proje-Raporu.md)
+
+**Hazırlayan:** Oğuzhan Bıçakcı (Öğrenci No: `234410084`) · **Ders Sorumlusu:** Dr. Öğr. Üyesi Ahmet Nusret ÖZALP
